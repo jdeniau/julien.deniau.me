@@ -53,6 +53,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:44px;p
 .bravo b{font-size:clamp(56px,12vw,110px);line-height:1;color:var(--sun);text-shadow:0 6px 0 var(--sun2),0 10px 24px #0004;transform:rotate(-6deg)}
 .bravo.on{opacity:1}.bravo.on b{animation:pop .45s cubic-bezier(.3,1.6,.6,1)}
 .pad{background:#ffffff26;border-radius:26px;padding:clamp(8px,1.6vw,16px);display:flex;flex-direction:column;gap:clamp(6px,1vw,9px)}
+.pad[hidden]{display:none}
 .kr{display:flex;justify-content:center;gap:clamp(4px,1vw,9px)}
 .k{flex:1 1 0;max-width:70px;min-height:clamp(48px,8vw,64px);padding:0;font-family:Andika,sans-serif;font-size:clamp(20px,4vw,30px);font-weight:700;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 5px 0 #0a1a4a55;touch-action:manipulation}
 .k:active{transform:translateY(3px);box-shadow:0 2px 0 #0a1a4a55}
@@ -70,6 +71,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:44px;p
 form{display:grid;gap:14px;text-align:left}
 label{display:grid;gap:4px;font-weight:600}
 label small{font-weight:500;color:var(--mute);font-size:14px}
+select:disabled{opacity:.5}
 select,textarea{font:inherit;font-size:16px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--soft);color:var(--ink);min-height:44px;width:100%}
 textarea{min-height:90px;resize:vertical}
 .chk{display:flex;align-items:center;gap:10px;font-weight:600}.chk input{width:24px;height:24px;accent-color:var(--sun2)}
@@ -142,7 +144,9 @@ textarea{min-height:90px;resize:vertical}
           <option value="0">Sans limite</option>
         </select>
       </label>
+      <span class="chk"><input type="checkbox" id="s-pad"><label for="s-pad">Clavier à l'écran</label></span>
       <label for="s-hint">Montrer la touche suivante
+        <small id="s-hint-note" hidden>Seulement avec le clavier à l'écran.</small>
         <select id="s-hint">
           <option value="-1">Jamais</option>
           <option value="10">Après 10 secondes</option>
@@ -237,7 +241,7 @@ function parse(raw) {
 const BASE = parse(RAW);
 
 const KEY = 'tape-le-mot-v1';
-const DEF = {len:'all', time:30, hint:6, up:true, intro:false, custom:'', found:0, missed:0};
+const DEF = {len:'all', time:30, hint:6, up:true, intro:false, pad:true, custom:'', found:0, missed:0};
 let S = {...DEF};
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -458,17 +462,22 @@ function setPause(p) {
 }
 
 /* ---------- settings ---------- */
-const F = {len: $('s-len'), time: $('s-time'), hint: $('s-hint'), up: $('s-case'), intro: $('s-intro'), custom: $('s-custom')};
+const F = {len: $('s-len'), time: $('s-time'), hint: $('s-hint'), up: $('s-case'), intro: $('s-intro'), pad: $('s-pad'), custom: $('s-custom')};
 function fillForm() {
   F.len.value = S.len; F.time.value = String(S.time); F.hint.value = String(S.hint);
-  F.up.value = S.up ? 'up' : 'low'; F.intro.checked = S.intro; F.custom.value = S.custom;
+  F.up.value = S.up ? 'up' : 'low'; F.intro.checked = S.intro; F.pad.checked = S.pad; F.custom.value = S.custom;
+  showPad();
   $('count').textContent = pool().length + ' mots dans la partie';
+}
+function showPad() {
+  $('pad').hidden = !S.pad;
+  F.hint.disabled = !S.pad; $('s-hint-note').hidden = S.pad;
 }
 function readForm() {
   const before = S.len + '|' + S.custom;
   S.len = F.len.value; S.time = +F.time.value; S.hint = +F.hint.value;
-  S.up = F.up.value === 'up'; S.intro = F.intro.checked; S.custom = F.custom.value;
-  save();
+  S.up = F.up.value === 'up'; S.intro = F.intro.checked; S.pad = F.pad.checked; S.custom = F.custom.value;
+  save(); showPad();
   if (before !== S.len + '|' + S.custom) deck = shuffle(pool());
   timer.classList.toggle('off', !(S.time > 0));
   labelKeys(); draw();
@@ -507,7 +516,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && run
 function boot(d) {
   S = {...DEF, ...load(), ...((d && d.S) || {})};
   timer.classList.toggle('off', !(S.time > 0));
-  labelKeys(); score();
+  labelKeys(); score(); showPad();
   cur = BASE.find(o => o.n === 'quai') || BASE[0];
   locked = true; draw();
   requestAnimationFrame(t => { last = t; tick(t); });
