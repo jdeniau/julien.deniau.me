@@ -241,7 +241,7 @@ function parse(raw) {
 const BASE = parse(RAW);
 
 const KEY = 'tape-le-mot-v1';
-const DEF = {len:'all', time:30, hint:6, up:true, intro:false, pad:matchMedia('(pointer: coarse)').matches, custom:'', found:0, missed:0};
+const DEF = {len:'all', time:30, hint:6, up:true, intro:false, pad:matchMedia('(pointer: coarse)').matches, custom:'', cur:'', found:0, missed:0};
 let S = {...DEF};
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -376,6 +376,7 @@ function next() {
   bravo.classList.remove('on');
   if (!deck.length) { deck = shuffle(pool()); if (cur && deck.length > 1 && deck[deck.length - 1].n === cur.n) deck.unshift(deck.pop()); }
   cur = deck.pop(); idx = 0; elapsed = 0; since = 0; locked = false;
+  S.cur = cur.n; save();
   bar.style.width = '100%'; timer.classList.remove('low');
   draw();
   preload(cur); preload(deck[deck.length - 1]);
@@ -416,7 +417,7 @@ function press(l) {
 }
 async function win() {
   const g = gen; locked = true;
-  S.found++; save(); score(); paint();
+  S.found++; S.cur = ''; save(); score(); paint();
   await speakLetter(cur.w[idx - 1]);
   if (g !== gen) return;
   jingle(); bravo.classList.add('on');
@@ -428,7 +429,7 @@ async function win() {
 }
 async function lose() {
   const g = gen; locked = true;
-  S.missed++; save(); paint(true); sad();
+  S.missed++; S.cur = ''; save(); paint(true); sad();
   await wait(1000); if (g !== gen) return;
   await play('p/cetait', "C'était"); if (g !== gen) return;
   await speakWord(cur); if (g !== gen) return;
@@ -458,6 +459,9 @@ function start() {
   audio();
   ovStart.hidden = true; running = true; paused = false;
   deck = shuffle(pool());
+  // Resume the word left unfinished by a reload.
+  const i = deck.findIndex(o => o.n === S.cur);
+  if (i >= 0) deck.push(deck.splice(i, 1)[0]);
   for (const l of 'abcdefghijklmnopqrstuvwxyz') clip('l/' + l);
   clip('l/e-aigu'); clip('l/e-grave'); clip('p/bravo'); clip('p/cetait');
   if (!S.intro) play('p/parti', "C'est parti !");
@@ -526,7 +530,7 @@ function boot(d) {
   S = {...DEF, ...load(), ...((d && d.S) || {})};
   timer.classList.toggle('off', !(S.time > 0));
   labelKeys(); score(); showPad();
-  cur = BASE.find(o => o.n === 'quai') || BASE[0];
+  cur = pool().find(o => o.n === S.cur) || BASE.find(o => o.n === 'quai') || BASE[0];
   locked = true; draw();
   requestAnimationFrame(t => { last = t; tick(t); });
 }
