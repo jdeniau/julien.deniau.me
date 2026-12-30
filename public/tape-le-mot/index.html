@@ -241,7 +241,7 @@ function parse(raw) {
 const BASE = parse(RAW);
 
 const KEY = 'tape-le-mot-v1';
-const DEF = {len:'all', time:30, hint:6, up:true, intro:false, pad:true, custom:'', found:0, missed:0};
+const DEF = {len:'all', time:30, hint:6, up:true, intro:false, pad:matchMedia('(pointer: coarse)').matches, custom:'', found:0, missed:0};
 let S = {...DEF};
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
