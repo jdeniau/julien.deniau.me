@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tape le mot</title>
+<meta name="description" content="Jeu de lecture et de clavier pour enfants : un mot illustré s'affiche et il faut taper ses lettres dans l'ordre avant la fin du temps. Chaque bonne lettre est annoncée à voix haute et se colore, une erreur fait bip bip, et le mot trouvé est félicité puis lu. Près de 470 mots français lus par une voix enregistrée, clavier alphabétique à l'écran, aide sur la touche suivante, réglages de durée et de longueur des mots, sous un ciel bleu de dessin animé.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--sky:light-dark(#2b67e0,#0b1636);--sky2:light-dark(#8cc0ff,#22327a);
+--cloud:light-dark(#ffffffd0,#ffffff14);--orb:light-dark(#ffd23f,#f1eed8);--orb2:light-dark(#ffd23f40,#f1eed822);
+--card:light-dark(#fffdf7,#17214a);--ink:light-dark(#151b3a,#f3f1ea);--mute:light-dark(#596285,#aab3d6);
+--soft:light-dark(#eef2fb,#222e60);--line:light-dark(#cfd8ef,#3a4986);
+--sun:#ffc531;--sun2:#d99a00;--bad:#ff5436;--badD:#c9321a;--dark:#1b1d33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:17px/1.5 Fredoka,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip;
+background:
+radial-gradient(circle at 70px calc(100% - 64px),var(--orb) 0 42px,var(--orb2) 43px 64px,#0000 65px),
+radial-gradient(70px 30px at 9% 16%,var(--cloud) 97%,#0000 100%),
+radial-gradient(46px 26px at 14% 12%,var(--cloud) 97%,#0000 100%),
+radial-gradient(90px 34px at 78% 30%,var(--cloud) 97%,#0000 100%),
+radial-gradient(54px 28px at 74% 26%,var(--cloud) 97%,#0000 100%),
+radial-gradient(80px 30px at 22% 86%,var(--cloud) 97%,#0000 100%),
+radial-gradient(50px 24px at 27% 82%,var(--cloud) 97%,#0000 100%),
+linear-gradient(var(--sky),var(--sky2));background-attachment:fixed}
+.wrap{max-width:980px;margin:0 auto;padding:14px max(16px,3vw) 28px;min-height:100%;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 auto 0 0;font-weight:700;text-shadow:0 3px 0 #0a1a4a40}
+.pill{background:#ffffff2b;border-radius:999px;padding:6px 14px;font-weight:600;display:flex;align-items:center;gap:6px;min-height:44px}
+.pill svg{width:22px;height:22px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:44px;padding:0 16px;font-weight:600;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.ib{background:#ffffff2b;color:#fff}.ib:hover{background:#ffffff47}
+.game{position:relative;background:var(--card);border-radius:30px;padding:clamp(16px,3vw,30px);box-shadow:0 10px 0 #0a1a4a40,0 22px 40px #0a1a4a33;display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2vw,20px)}
+.pic{width:clamp(120px,22vw,176px);aspect-ratio:1;border-radius:50%;background:var(--soft);border:4px solid var(--line);display:grid;place-items:center;font-size:clamp(66px,13vw,106px);line-height:1;user-select:none}
+.word{display:flex;gap:clamp(4px,1vw,10px);justify-content:center;font-size:clamp(22px,calc((min(100vw,980px) - 120px) / (var(--n,5) * 1.5)),68px)}
+.t{font-family:Andika,"Comic Sans MS",sans-serif;font-weight:700;width:1.15em;height:1.45em;display:grid;place-items:center;background:var(--soft);border:.06em solid var(--line);border-radius:.22em;line-height:1;transition:background .15s,transform .15s}
+.t.ok{background:var(--sun);border-color:var(--sun2);color:var(--dark);transform:translateY(-.06em)}
+.t.cur{border-color:var(--bad);box-shadow:0 .1em 0 var(--bad)}
+.t.miss{background:var(--bad);border-color:var(--badD);color:#fff}
+.timer{width:min(100%,540px);height:18px;border-radius:99px;background:var(--soft);border:2px solid var(--line);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--sun);border-radius:99px}
+.timer.low i{background:var(--bad)}.timer.off{visibility:hidden}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.sb{background:var(--soft);border:2px solid var(--line);color:var(--ink)}.sb:hover{border-color:var(--mute)}
+.bravo{position:absolute;inset:0;border-radius:30px;display:grid;place-items:center;pointer-events:none;opacity:0;background:color-mix(in srgb,var(--card) 55%,transparent);transition:opacity .2s}
+.bravo b{font-size:clamp(56px,12vw,110px);line-height:1;color:var(--sun);text-shadow:0 6px 0 var(--sun2),0 10px 24px #0004;transform:rotate(-6deg)}
+.bravo.on{opacity:1}.bravo.on b{animation:pop .45s cubic-bezier(.3,1.6,.6,1)}
+.pad{background:#ffffff26;border-radius:26px;padding:clamp(8px,1.6vw,16px);display:flex;flex-direction:column;gap:clamp(6px,1vw,9px)}
+.kr{display:flex;justify-content:center;gap:clamp(4px,1vw,9px)}
+.k{flex:1 1 0;max-width:70px;min-height:clamp(48px,8vw,64px);padding:0;font-family:Andika,sans-serif;font-size:clamp(20px,4vw,30px);font-weight:700;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 5px 0 #0a1a4a55;touch-action:manipulation}
+.k:active{transform:translateY(3px);box-shadow:0 2px 0 #0a1a4a55}
+.k.hint{background:var(--sun);color:var(--dark);animation:glow .8s ease-in-out infinite alternate}
+.k.err{background:var(--bad);color:#fff}
+.shake{animation:shake .28s}
+.ov{position:fixed;inset:0;z-index:5;background:#08123299;display:grid;place-items:center;padding:16px}
+.ov[hidden]{display:none}
+.box{background:var(--card);border-radius:28px;padding:clamp(20px,4vw,32px);width:100%;max-width:540px;max-height:calc(100% - 8px);overflow:auto;box-shadow:0 10px 0 #0a1a4a40;text-align:center}
+.box h2{font-size:clamp(30px,5vw,42px);line-height:1.05;margin:0 0 10px}
+.box p{margin:0 0 16px;color:var(--mute)}
+.go{background:var(--sun);color:var(--dark);font-size:28px;min-height:66px;padding:0 40px;border-radius:22px;box-shadow:0 6px 0 var(--sun2)}
+.go:active{transform:translateY(3px);box-shadow:0 3px 0 var(--sun2)}
+.demo{font-size:64px;line-height:1;margin-bottom:8px}
+form{display:grid;gap:14px;text-align:left}
+label{display:grid;gap:4px;font-weight:600}
+label small{font-weight:500;color:var(--mute);font-size:14px}
+select,textarea{font:inherit;font-size:16px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--soft);color:var(--ink);min-height:44px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600}.chk input{width:24px;height:24px;accent-color:var(--sun2)}
+.foot{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.count{color:var(--mute);font-size:15px}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+@keyframes pop{from{transform:scale(.3) rotate(-6deg)}to{transform:scale(1) rotate(-6deg)}}
+@keyframes glow{to{box-shadow:0 5px 0 var(--sun2),0 0 0 7px #ffc53166}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Tape le mot</h1>
+    <span class="pill" title="Mots trouvés"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffc531" stroke="#d99a00" stroke-width="1.5" d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg><span id="found">0</span><span class="sr">trouvés</span></span>
+    <button class="ib" id="bpause" type="button">Pause</button>
+    <button class="ib" id="bset" type="button">Réglages</button>
+  </header>
+
+  <main class="game" id="game">
+    <div class="pic" id="pic" aria-hidden="true">🚉</div>
+    <div class="word" id="word" role="img" aria-label="Mot à taper"></div>
+    <div class="timer" id="timer" aria-hidden="true"><i id="bar"></i></div>
+    <div class="row">
+      <button class="sb" id="blisten" type="button">Écouter le mot</button>
+      <button class="sb" id="bskip" type="button">Mot suivant</button>
+    </div>
+    <div class="bravo" id="bravo" aria-live="polite"><b>Bravo !</b></div>
+  </main>
+
+  <section class="pad" id="pad" aria-label="Clavier"></section>
+</div>
+
+<div class="ov" id="ovstart">
+  <div class="box">
+    <div class="demo" aria-hidden="true">🦁</div>
+    <h2>Tape le mot</h2>
+    <p>Regarde le mot et tape ses lettres dans l'ordre, sur le clavier ou sur l'écran. Pour É ou È, tape simplement E.</p>
+    <button class="go" id="bgo" type="button">Jouer</button>
+  </div>
+</div>
+
+<div class="ov" id="ovpause" hidden>
+  <div class="box">
+    <h2>Pause</h2>
+    <p>La partie t'attend.</p>
+    <button class="go" id="bresume" type="button">Reprendre</button>
+  </div>
+</div>
+
+<div class="ov" id="ovset" hidden>
+  <div class="box">
+    <h2>Réglages</h2>
+    <form id="fset">
+      <label for="s-len">Longueur des mots
+        <select id="s-len">
+          <option value="all">Tous les mots</option>
+          <option value="s">Petits mots (2 à 4 lettres)</option>
+          <option value="m">Mots moyens (5 ou 6 lettres)</option>
+          <option value="l">Grands mots (7 lettres et plus)</option>
+        </select>
+      </label>
+      <label for="s-time">Temps pour chaque mot
+        <select id="s-time">
+          <option value="20">20 secondes</option>
+          <option value="30">30 secondes</option>
+          <option value="45">45 secondes</option>
+          <option value="60">1 minute</option>
+          <option value="0">Sans limite</option>
+        </select>
+      </label>
+      <label for="s-hint">Montrer la touche suivante
+        <select id="s-hint">
+          <option value="-1">Jamais</option>
+          <option value="10">Après 10 secondes</option>
+          <option value="6">Après 6 secondes</option>
+          <option value="3">Après 3 secondes</option>
+          <option value="0">Toujours</option>
+        </select>
+      </label>
+      <label for="s-case">Écriture
+        <select id="s-case">
+          <option value="up">MAJUSCULES</option>
+          <option value="low">minuscules</option>
+        </select>
+      </label>
+      <span class="chk"><input type="checkbox" id="s-intro"><label for="s-intro">Lire le mot quand il apparaît</label></span>
+      <label for="s-custom">Mes mots à moi
+        <small>Séparés par des espaces. Une image peut suivre deux-points : pizza:🍕 mamie:👵</small>
+        <textarea id="s-custom" spellcheck="false" placeholder="léo papa tracteur:🚜"></textarea>
+      </label>
+      <div class="foot">
+        <span class="count" id="count"></span>
+        <button class="sb" id="breset" type="button">Remettre les étoiles à zéro</button>
+      </div>
+      <div class="row"><button class="go" id="bclose" type="button">C'est bon</button></div>
+      <p class="count">Voix enregistrée : modèle Piper « tom » (Tjiho), licence AGPL v3. Vos propres mots sont lus par la voix du navigateur.</p>
+    </form>
+  </div>
+</div>
+
+<script>
+{
+const RAW = `
+quai:🚉 gare:🚉 chat:🐱 chaton:🐈 chien:🐶 caniche:🐩 lion:🦁 tigre:🐯 léopard:🐆 loup:🐺 ours:🐻 panda:🐼 koala:🐨 singe:🐒 gorille:🦍 renard:🦊
+lapin:🐰 souris:🐭 rat:🐀 hamster:🐹 cochon:🐷 vache:🐮 taureau:🐂 buffle:🐃 mouton:🐑 bélier:🐏 chèvre:🐐 cheval:🐴 âne:🫏 zèbre:🦓 girafe:🦒
+éléphant:🐘 chameau:🐫 lama:🦙 cerf:🦌 orignal:🫎 bison:🦬 sanglier:🐗 hérisson:🦔 castor:🦫 écureuil:🐿️ loutre:🦦 paresseux:🦥 mouffette:🦨
+kangourou:🦘 hippopotame:🦛 rhinocéros:🦏 mammouth:🦣 licorne:🦄 dragon:🐉 dinosaure:🦕 crocodile:🐊 tortue:🐢 serpent:🐍 lézard:🦎
+grenouille:🐸 poule:🐔 coq:🐓 poussin:🐥 canard:🦆 oie:🪿 dinde:🦃 hibou:🦉 aigle:🦅 cygne:🦢 paon:🦚 perroquet:🦜 flamant:🦩 manchot:🐧
+oiseau:🐦 colombe:🕊️ dauphin:🐬 baleine:🐳 requin:🦈 phoque:🦭 poisson:🐟 pieuvre:🐙 crabe:🦀 homard:🦞 crevette:🦐 méduse:🪼
+abeille:🐝 fourmi:🐜 papillon:🦋 coccinelle:🐞 araignée:🕷️ scorpion:🦂 escargot:🐌 chenille:🐛 moustique:🦟 mouche:🪰 ver:🪱
+pomme:🍎 poire:🍐 pêche:🍑 cerise:🍒 fraise:🍓 raisin:🍇 melon:🍈 pastèque:🍉 citron:🍋 orange:🍊 banane:🍌 ananas:🍍 mangue:🥭 kiwi:🥝
+coco:🥥 myrtille:🫐 tomate:🍅 carotte:🥕 maïs:🌽 brocoli:🥦 salade:🥗 laitue:🥬 avocat:🥑 concombre:🥒 aubergine:🍆 poivron:🫑 piment:🌶️
+ail:🧄 oignon:🧅 patate:🥔 champignon:🍄 olive:🫒 haricot:🫘 pois:🫛 cacahuète:🥜 châtaigne:🌰 gingembre:🫚 pain:🍞 baguette:🥖
+croissant:🥐 bretzel:🥨 crêpe:🥞 gaufre:🧇 fromage:🧀 beurre:🧈 lait:🥛 miel:🍯 gâteau:🍰 tarte:🥧 glace:🍦 sorbet:🍨 flan:🍮 bonbon:🍬
+sucette:🍭 chocolat:🍫 biscuit:🍪 beignet:🍩 pizza:🍕 frites:🍟 saucisse:🌭 taco:🌮 soupe:🍲 pâtes:🍝 riz:🍚
+sushi:🍣 poulet:🍗 omelette:🍳 thé:🍵 café:☕ jus:🧃 soda:🥤 eau:💧 sel:🧂 fondue:🫕 bol:🥣
+clé:🔑 livre:📖 stylo:🖊️ crayon:✏️ règle:📏 ciseaux:✂️ cahier:📓 sac:🎒 boîte:📦 ballon:🎈 doudou:🧸 poupée:🪆 robot:🤖 cadeau:🎁
+bougie:🕯️ horloge:🕰️ montre:⌚ réveil:⏰ téléphone:📱 radio:📻 télé:📺 ordinateur:💻 clavier:⌨️ photo:📷 caméra:🎥 piano:🎹 guitare:🎸
+violon:🎻 tambour:🥁 trompette:🎺 flûte:🪈 micro:🎤 cloche:🔔 loupe:🔍 aimant:🧲 marteau:🔨 scie:🪚 vis:🔩 hache:🪓 seau:🪣 balai:🧹
+savon:🧼 éponge:🧽 peigne:🪮 brosse:🪥 miroir:🪞 fenêtre:🪟 porte:🚪 chaise:🪑 lit:🛏️ canapé:🛋️ lampe:🪔 ampoule:💡 pile:🔋 prise:🔌
+bouteille:🍾 théière:🫖 fourchette:🍴 couteau:🔪 cuillère:🥄 assiette:🍽️ panier:🧺 vase:🏺 plante:🪴 parapluie:☂️ chapeau:🎩
+casquette:🧢 écharpe:🧣 gants:🧤 manteau:🧥 robe:👗 pantalon:👖 chemise:👔 chaussette:🧦 chaussure:👞 botte:👢 lunettes:👓
+couronne:👑 bague:💍 valise:🧳 parachute:🪂 ancre:⚓ boussole:🧭 carte:🗺️ drapeau:🚩 trophée:🏆 médaille:🏅 dé:🎲 luge:🛷
+épée:🗡️ bouclier:🛡️ arc:🏹 bulle:🫧 tente:⛺ yoyo:🪀 bouée:🛟 masque:🎭 ruban:🎀 lettre:✉️ journal:📰 pinceau:🖌️
+punaise:📌 trombone:📎 calendrier:📅 cadenas:🔒 lanterne:🏮 sablier:⌛ thermomètre:🌡️ pansement:🩹 cible:🎯 manette:🎮
+fusée:🚀 avion:✈️ bateau:⛵ navire:🚢 canoë:🛶 train:🚆 métro:🚇 tram:🚊 camion:🚚 tracteur:🚜 hélicoptère:🚁 voiture:🚗 taxi:🚕 bus:🚌
+police:🚓 pompier:🚒 ambulance:🚑 vélo:🚲 moto:🏍️ trottinette:🛴 soucoupe:🛸 satellite:🛰️ grue:🏗️ feu:🔥
+maison:🏠 château:🏰 cabane:🛖 école:🏫 église:⛪ usine:🏭 pont:🌉 hôpital:🏥 banque:🏦 magasin:🏪 hôtel:🏨 stade:🏟️ musée:🏛️
+ville:🏙️ parc:🏞️ cirque:🎪 manège:🎠 route:🛣️ fontaine:⛲ statue:🗽 tour:🗼 plage:🏖️ île:🏝️ désert:🏜️ volcan:🌋 montagne:⛰️ 
+soleil:☀️ lune:🌙 étoile:⭐ nuage:☁️ pluie:🌧️ neige:❄️ orage:⛈️ vent:🌬️ éclair:⚡ tornade:🌪️ brouillard:🌫️ terre:🌍 planète:🪐
+comète:☄️ mer:🌊 vague:🌊 glaçon:🧊 forêt:🌲 sapin:🎄 arbre:🌳 palmier:🌴 cactus:🌵 fleur:🌸 rose:🌹 tulipe:🌷 tournesol:🌻 feuille:🍁
+herbe:🌿 trèfle:🍀 bois:🪵 pierre:🪨 blé:🌾 bouquet:💐 lotus:🪷 bonhomme:⛄ automne:🍂 printemps:🌱 coquillage:🐚 nid:🪺 plume:🪶 os:🦴
+main:✋ pied:🦶 nez:👃 bouche:👄 dent:🦷 oreille:👂 bras:💪 jambe:🦵 cerveau:🧠 langue:👅 doigt:👆 yeux:👀 pouce:👍
+bébé:👶 papa:👨 maman:👩 papi:👴 mamie:👵 fille:👧 garçon:👦 roi:🤴 reine:👸 fée:🧚 magicien:🧙 pirate:🏴‍☠️ 
+fantôme:👻 monstre:👾 ange:👼 lutin:🧝 sirène:🧜 vampire:🧛 astronaute:🧑‍🚀 cuisinier:🧑‍🍳 docteur:🧑‍⚕️ policier:👮
+famille:👪 détective:🕵️ chanteur:🧑‍🎤 noël:🎅
+boxe:🥊 judo:🥋 ski:🎿 danse:💃 nage:🏊 yoga:🧘
+escalade:🧗 course:🏃 cinéma:🎬 musique:🎵 peinture:🎨 fête:🎉 bain:🛁 douche:🚿 dodo:😴 bisou:😘 câlin:🤗 rire:😂 pleurer:😢 joie:😀
+peur:😱 colère:😠 chut:🤫 bravo:👏 merci:🙏 bonjour:👋 oui:✅ non:❌ amour:❤️ chaud:🥵 froid:🥶 malade:🤒 sourire:😊 bâiller:🥱
+rouge:🟥 bleu:🟦 vert:🟩 jaune:🟨 violet:🟪 marron:🟫 noir:⬛ blanc:⬜ cercle:⭕ triangle:🔺 losange:🔷
+zéro:0️⃣ un:1️⃣ deux:2️⃣ trois:3️⃣ quatre:4️⃣ cinq:5️⃣ six:6️⃣ sept:7️⃣ huit:8️⃣ neuf:9️⃣ dix:🔟 cent:💯
+jour:🌞 nuit:🌃 matin:🌅 soir:🌆 anniversaire:🎂
+`;
+
+const SAY_LETTER = {Y:'i grec', W:'double vé', É:'é', È:'è', Ê:'è', Ë:'e', À:'a', Â:'a', Ç:'cé', Î:'i', Ï:'i', Ô:'o', Û:'u', Ù:'u', Ü:'u'};
+const letterName = c => { const u = c.toUpperCase(); return SAY_LETTER[u] || u; };
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function parse(raw) {
+  const out = [];
+  for (const tok of raw.split(/[\s,;]+/)) {
+    if (!tok) continue;
+    const i = tok.indexOf(':');
+    const w = (i < 0 ? tok : tok.slice(0, i)).normalize('NFC').toLowerCase();
+    const n = norm(w);
+    // Keep words whose every displayed character maps to exactly one key.
+    if (/^[a-z]{1,14}$/.test(n) && n.length === [...w].length) out.push({w, e: i < 0 ? '' : tok.slice(i + 1), n});
+  }
+  return out;
+}
+const BASE = parse(RAW);
+
+const KEY = 'tape-le-mot-v1';
+const DEF = {len:'all', time:30, hint:6, up:true, intro:false, custom:'', found:0, missed:0};
+let S = {...DEF};
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+const game = $('game'), pic = $('pic'), word = $('word'), timer = $('timer'), bar = $('bar'), bravo = $('bravo');
+const ovStart = $('ovstart'), ovPause = $('ovpause'), ovSet = $('ovset');
+
+function pool() {
+  const seen = new Set();
+  const all = [...parse(S.custom), ...BASE].filter(o => !seen.has(o.n) && seen.add(o.n));
+  const f = {s: o => o.n.length <= 4, m: o => o.n.length >= 5 && o.n.length <= 6, l: o => o.n.length >= 7}[S.len] || (() => true);
+  const p = all.filter(f);
+  return p.length ? p : all;
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------- sound ---------- */
+let ac = null;
+function audio() {
+  if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (A) try { ac = new A(); } catch (e) {} }
+  if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+  return ac;
+}
+function tone(f, at, dur, type, vol) {
+  const a = audio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.03);
+}
+const bip = () => { tone(280, 0, 0.11, 'square', 0.12); tone(280, 0.17, 0.11, 'square', 0.12); };
+const jingle = () => {
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.22, 'triangle', 0.25));
+  tone(784, 0.5, 0.6, 'triangle', 0.18); tone(1047, 0.5, 0.6, 'triangle', 0.22); tone(1319, 0.5, 0.6, 'triangle', 0.18);
+};
+const sad = () => { tone(392, 0, 0.25, 'triangle', 0.22); tone(330, 0.27, 0.25, 'triangle', 0.22); tone(262, 0.54, 0.5, 'triangle', 0.22); };
+
+/* ---------- voice ---------- */
+const synth = window.speechSynthesis || null;
+let voice = null;
+function pickVoice() {
+  if (!synth) return;
+  const vs = synth.getVoices().filter(v => /^fr/i.test(v.lang));
+  voice = vs.find(v => /fr.FR/i.test(v.lang) && /google|amélie|amelie|audrey|marie|thomas|denise|julie/i.test(v.name))
+       || vs.find(v => /fr.FR/i.test(v.lang)) || vs[0] || null;
+}
+if (synth) { pickVoice(); try { synth.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+// Held globally: Chrome can garbage-collect a pending utterance, which then never ends.
+let speaking = null, sayId = 0;
+function say(text, rate = 0.9) {
+  return new Promise(res => {
+    if (!synth || !window.SpeechSynthesisUtterance) { res(); return; }
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    const id = ++sayId;
+    const go = () => {
+      if (id !== sayId) { fin(); return; }
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'fr-FR'; if (voice) u.voice = voice; u.rate = rate;
+      u.onend = fin; u.onerror = fin;
+      speaking = u;
+      try { synth.resume(); } catch (e) {}
+      synth.speak(u);
+      setTimeout(fin, 1500 + text.length * 150);
+    };
+    // Chrome drops an utterance spoken in the same tick as cancel().
+    if (synth.speaking || synth.pending) { synth.cancel(); setTimeout(go, 60); } else go();
+  });
+}
+
+/* ---------- recorded voice ---------- */
+const BASE_W = new Map(BASE.map(o => [o.n, o.w]));
+const clips = new Map();
+function clip(name) {
+  if (!clips.has(name)) {
+    const a = audio();
+    clips.set(name, !a ? Promise.resolve(null) : fetch('audio/' + name + '.mp3')
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(b => new Promise((ok, ko) => a.decodeAudioData(b, ok, ko)))
+      .catch(() => null));
+  }
+  return clips.get(name);
+}
+let source = null, playId = 0;
+function stopVoice() {
+  playId++; sayId++;
+  if (source) { try { source.stop(); } catch (e) {} source = null; }
+  if (synth && (synth.speaking || synth.pending)) synth.cancel();
+}
+// Plays a recorded clip, or speaks the fallback text when the clip is missing.
+async function play(name, text, rate) {
+  stopVoice();
+  const id = playId, buf = name ? await clip(name) : null;
+  if (id !== playId) return;
+  if (!buf) return say(text, rate);
+  const a = audio();
+  return new Promise(res => {
+    const s = a.createBufferSource();
+    s.buffer = buf; s.connect(a.destination); s.onended = res;
+    source = s; s.start();
+    setTimeout(res, buf.duration * 1000 + 400);
+  });
+}
+const LETTER_CLIP = {'é': 'e-aigu', 'è': 'e-grave', 'ê': 'e-grave'};
+const speakLetter = c => play('l/' + (LETTER_CLIP[c] || norm(c)), letterName(c));
+const speakWord = o => play(BASE_W.get(o.n) === o.w ? 'w/' + o.n : null, o.w, 0.8);
+const preload = o => { if (o && BASE_W.get(o.n) === o.w) clip('w/' + o.n); };
+
+/* ---------- keyboard on screen ---------- */
+const keys = {};
+$('pad').innerHTML = ['abcdefghi', 'jklmnopqr', 'stuvwxyz']
+  .map(r => `<div class="kr">${[...r].map(l => `<button class="k" type="button" data-l="${l}">${l}</button>`).join('')}</div>`).join('');
+for (const b of document.querySelectorAll('.k')) { keys[b.dataset.l] = b; b.addEventListener('click', () => press(b.dataset.l)); }
+const labelKeys = () => { for (const l in keys) keys[l].textContent = S.up ? l.toUpperCase() : l; };
+
+/* ---------- game ---------- */
+let deck = [], cur = null, idx = 0, locked = true, running = false, paused = false, elapsed = 0, since = 0, gen = 0, hinted = null;
+
+function next() {
+  gen++;
+  bravo.classList.remove('on');
+  if (!deck.length) { deck = shuffle(pool()); if (cur && deck.length > 1 && deck[deck.length - 1].n === cur.n) deck.unshift(deck.pop()); }
+  cur = deck.pop(); idx = 0; elapsed = 0; since = 0; locked = false;
+  bar.style.width = '100%'; timer.classList.remove('low');
+  draw();
+  preload(cur); preload(deck[deck.length - 1]);
+  if (S.intro) speakWord(cur);
+}
+function draw() {
+  if (!cur) return;
+  pic.textContent = cur.e || '✏️';
+  word.style.setProperty('--n', cur.n.length);
+  word.innerHTML = [...cur.w].map(c => `<span class="t">${esc(S.up ? c.toUpperCase() : c)}</span>`).join('');
+  word.setAttribute('aria-label', 'Mot à taper : ' + cur.w);
+  paint();
+}
+function paint(miss) {
+  [...word.children].forEach((t, i) => { t.className = 't' + (i < idx ? ' ok' : miss ? ' miss' : i === idx && !locked ? ' cur' : ''); });
+  hint();
+}
+function hint() {
+  const want = running && !paused && !locked && cur && S.hint >= 0 && since >= S.hint * 1000 ? cur.n[idx] : null;
+  if (want === hinted) return;
+  if (hinted) keys[hinted].classList.remove('hint');
+  hinted = want;
+  if (want) keys[want].classList.add('hint');
+}
+function shake() { game.classList.remove('shake'); void game.offsetWidth; game.classList.add('shake'); }
+
+function press(l) {
+  if (!running || paused || locked || !cur) return;
+  audio();
+  if (l === cur.n[idx]) {
+    idx++; since = 0;
+    if (idx === cur.n.length) win();
+    else { paint(); speakLetter(cur.w[idx - 1]); }
+  } else {
+    bip(); shake();
+    keys[l].classList.add('err'); setTimeout(() => keys[l].classList.remove('err'), 260);
+  }
+}
+async function win() {
+  const g = gen; locked = true;
+  S.found++; save(); score(); paint();
+  await speakLetter(cur.w[idx - 1]);
+  if (g !== gen) return;
+  jingle(); bravo.classList.add('on');
+  await wait(1150); if (g !== gen) return;
+  await play('p/bravo', 'Bravo !'); if (g !== gen) return;
+  await speakWord(cur); if (g !== gen) return;
+  await wait(700); if (g !== gen) return;
+  next();
+}
+async function lose() {
+  const g = gen; locked = true;
+  S.missed++; save(); paint(true); sad();
+  await wait(1000); if (g !== gen) return;
+  await play('p/cetait', "C'était"); if (g !== gen) return;
+  await speakWord(cur); if (g !== gen) return;
+  await wait(800); if (g !== gen) return;
+  next();
+}
+function score() { $('found').textContent = S.found; }
+
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(100, now - last); last = now;
+  if (running && !paused && !locked && cur) {
+    elapsed += dt; since += dt;
+    const lim = S.time * 1000;
+    if (lim > 0) {
+      const r = Math.max(0, 1 - elapsed / lim);
+      bar.style.width = (r * 100).toFixed(2) + '%';
+      timer.classList.toggle('low', r < 0.25);
+      if (r <= 0) lose();
+    }
+  }
+  hint();
+  requestAnimationFrame(tick);
+}
+
+function start() {
+  audio();
+  ovStart.hidden = true; running = true; paused = false;
+  deck = shuffle(pool());
+  for (const l of 'abcdefghijklmnopqrstuvwxyz') clip('l/' + l);
+  clip('l/e-aigu'); clip('l/e-grave'); clip('p/bravo'); clip('p/cetait');
+  if (!S.intro) play('p/parti', "C'est parti !");
+  next();
+}
+function setPause(p) {
+  if (!running) return;
+  paused = p; ovPause.hidden = !p;
+  if (p) stopVoice();
+  if (!p) $('game').focus?.();
+}
+
+/* ---------- settings ---------- */
+const F = {len: $('s-len'), time: $('s-time'), hint: $('s-hint'), up: $('s-case'), intro: $('s-intro'), custom: $('s-custom')};
+function fillForm() {
+  F.len.value = S.len; F.time.value = String(S.time); F.hint.value = String(S.hint);
+  F.up.value = S.up ? 'up' : 'low'; F.intro.checked = S.intro; F.custom.value = S.custom;
+  $('count').textContent = pool().length + ' mots dans la partie';
+}
+function readForm() {
+  const before = S.len + '|' + S.custom;
+  S.len = F.len.value; S.time = +F.time.value; S.hint = +F.hint.value;
+  S.up = F.up.value === 'up'; S.intro = F.intro.checked; S.custom = F.custom.value;
+  save();
+  if (before !== S.len + '|' + S.custom) deck = shuffle(pool());
+  timer.classList.toggle('off', !(S.time > 0));
+  labelKeys(); draw();
+  $('count').textContent = pool().length + ' mots dans la partie';
+}
+for (const el of Object.values(F)) el.addEventListener('change', readForm);
+F.custom.addEventListener('input', () => { S.custom = F.custom.value; $('count').textContent = pool().length + ' mots dans la partie'; });
+$('fset').addEventListener('submit', e => e.preventDefault());
+let pausedBefore = false;
+function openSet() { pausedBefore = paused; paused = true; fillForm(); ovSet.hidden = false; stopVoice(); F.len.focus(); }
+function closeSet() { readForm(); ovSet.hidden = true; paused = pausedBefore; $('bset').focus(); }
+$('bset').addEventListener('click', openSet);
+$('bclose').addEventListener('click', closeSet);
+$('breset').addEventListener('click', () => { S.found = 0; S.missed = 0; save(); score(); });
+
+$('bgo').addEventListener('click', start);
+$('bpause').addEventListener('click', () => setPause(!paused));
+$('bresume').addEventListener('click', () => setPause(false));
+$('blisten').addEventListener('click', () => { if (cur && running) speakWord(cur); });
+$('bskip').addEventListener('click', () => { if (running && !paused) next(); });
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!ovSet.hidden) { if (e.key === 'Escape') closeSet(); return; }
+  if (e.target.matches && e.target.matches('textarea,input,select')) return;
+  if (!running) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(); } return; }
+  if (e.key === 'Escape') { setPause(!paused); return; }
+  if (paused) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPause(false); } return; }
+  if (e.key === ' ') { e.preventDefault(); if (cur) speakWord(cur); return; }
+  if (e.repeat || e.key.length !== 1) return;
+  const l = norm(e.key);
+  if (/^[a-z]$/.test(l)) { e.preventDefault(); press(l); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused) setPause(true); });
+
+function boot(d) {
+  S = {...DEF, ...load(), ...((d && d.S) || {})};
+  timer.classList.toggle('off', !(S.time > 0));
+  labelKeys(); score();
+  cur = BASE.find(o => o.n === 'quai') || BASE[0];
+  locked = true; draw();
+  requestAnimationFrame(t => { last = t; tick(t); });
+}
+boot({});
+}
+</script>
+</body>
+</html>
