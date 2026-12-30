@@ -317,11 +317,20 @@ function say(text, rate = 0.9) {
 /* ---------- recorded voice ---------- */
 const BASE_W = new Map(BASE.map(o => [o.n, o.w]));
 const clips = new Map();
+// Without a trailing slash (/tape-le-mot), relative URLs resolve from the site root.
+const AUDIO_BASES = /\/[^/.]+$/.test(location.pathname) ? [location.pathname + '/audio/', 'audio/'] : ['audio/'];
+async function fetchClip(name) {
+  for (const base of AUDIO_BASES) {
+    const r = await fetch(base + name + '.mp3').catch(() => null);
+    if (r && r.ok) return r;
+  }
+  throw new Error('missing clip ' + name);
+}
 function clip(name) {
   if (!clips.has(name)) {
     const a = audio();
-    clips.set(name, !a ? Promise.resolve(null) : fetch('audio/' + name + '.mp3')
-      .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    clips.set(name, !a ? Promise.resolve(null) : fetchClip(name)
+      .then(r => r.arrayBuffer())
       .then(b => new Promise((ok, ko) => a.decodeAudioData(b, ok, ko)))
       .catch(() => null));
   }
